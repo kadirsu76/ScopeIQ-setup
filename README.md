@@ -13,18 +13,14 @@ Public companion repository containing **only** the two idempotent PowerShell 7 
 Open **Azure Portal → Cloud Shell → PowerShell** and clone this repository:
 
 ```powershell
-git clone https://github.com/kadirsu76/ScopeIQ-setup.git
-cd ScopeIQ-setup
+git clone https://github.com/kadirsu76/ScopeIQ-setup.git; cd ScopeIQ-setup
 ```
 
 ### 1. Grant Microsoft Graph, Defender XDR & Exchange App Roles
 *(Requires Entra ID **Global Administrator** or **Privileged Role Administrator**)*
 
 ```powershell
-./Grant-ScopeIqM365Permissions.ps1 `
-  -SubscriptionId "<SUBSCRIPTION_ID>" `
-  -ResourceGroupName "<RESOURCE_GROUP>" `
-  -IdentityName "id-scopeiq-worker-<env>"
+./Grant-ScopeIqM365Permissions.ps1 -SubscriptionId "<SUBSCRIPTION_ID>" -ResourceGroupName "<RESOURCE_GROUP>" -IdentityName "id-scopeiq-worker-<env>"
 ```
 
 *(Purview kullanılmıyorsa `-SkipPurviewExchangePermission` parametresini ekleyebilirsiniz.)*
@@ -33,10 +29,7 @@ cd ScopeIQ-setup
 *(Requires **Compliance Administrator** or **Global Administrator**; Azure Cloud Shell automatically uses Device Login)*
 
 ```powershell
-./Setup-ScopeIqPurviewRbac.ps1 `
-  -SubscriptionId "<SUBSCRIPTION_ID>" `
-  -ResourceGroupName "<RESOURCE_GROUP>" `
-  -IdentityName "id-scopeiq-worker-<env>"
+./Setup-ScopeIqPurviewRbac.ps1 -SubscriptionId "<SUBSCRIPTION_ID>" -ResourceGroupName "<RESOURCE_GROUP>" -IdentityName "id-scopeiq-worker-<env>"
 ```
 
 ---

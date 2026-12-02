@@ -94,10 +94,28 @@ $connected = $false
 try {
     Import-Module ExchangeOnlineManagement -MinimumVersion 3.8.0 -ErrorAction Stop
 
+    $ippsCmd = Get-Command Connect-IPPSSession -ErrorAction Stop
+    if ($ippsCmd.Module) {
+        # Work around upstream ExchangeOnlineManagement bug in Azure Cloud Shell where
+        # Connect-IPPSSession omits initializing $LogLevelValue before calling Connect-ExchangeOnline.
+        & $ippsCmd.Module {
+            $logLevelType = 'Microsoft.Online.CSE.RestApiPowerShellModule.Instrumentation.LogLevel' -as [type]
+            if ($logLevelType) {
+                $script:LogLevelValue = [enum]::Parse($logLevelType, 'Default')
+            }
+            else {
+                $script:LogLevelValue = 'Default'
+            }
+        }
+    }
+    $ippsParams = $ippsCmd.Parameters
     $isCloudShell = -not [string]::IsNullOrWhiteSpace($env:ACC_CLOUD)
-    $useDevice = $Device.IsPresent -or $isCloudShell
+    $useDevice = ($Device.IsPresent -or $isCloudShell) -and $ippsParams.ContainsKey('Device')
 
     $connectParams = @{ ShowBanner = $false }
+    if ($ippsParams.ContainsKey('LogLevel')) {
+        $connectParams.LogLevel = 'Default'
+    }
     if ($useDevice) {
         $connectParams.Device = $true
         Write-Host "==> Connecting to Security & Compliance PowerShell (IPPS) via Device Login..." -ForegroundColor Cyan
@@ -106,7 +124,7 @@ try {
     else {
         Write-Host "==> Connecting to Security & Compliance PowerShell (IPPS)..." -ForegroundColor Cyan
     }
-    if (-not [string]::IsNullOrWhiteSpace($UserPrincipalName)) {
+    if (-not [string]::IsNullOrWhiteSpace($UserPrincipalName) -and $ippsParams.ContainsKey('UserPrincipalName')) {
         $connectParams.UserPrincipalName = $UserPrincipalName
     }
 
