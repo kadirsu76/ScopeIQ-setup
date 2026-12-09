@@ -10,8 +10,8 @@
     - Information Protection Reader
     - View-Only DLP Compliance Management
 
-  In Azure public Cloud Shell, requests an IPPS token using the current Azure CLI
-  session. Specify -Device to request device login explicitly.
+  In Azure Cloud Shell, uses the module's default Cloud Shell authentication.
+  Specify -Device to request device login explicitly.
 
   Requires Compliance Administrator or Global Administrator.
 
@@ -124,18 +124,7 @@ try {
         Write-Host "    Open https://microsoft.com/devicelogin and enter the code shown below." -ForegroundColor Yellow
     }
     elseif ($isCloudShell) {
-        $accountArgs = @()
-        if ($SubscriptionId) { $accountArgs = @('--subscription', $SubscriptionId) }
-        if (-not $UserPrincipalName) {
-            $UserPrincipalName = & az account show @accountArgs --query user.name -o tsv
-            if ($LASTEXITCODE -ne 0 -or -not $UserPrincipalName) {
-                throw 'Could not identify the signed-in Cloud Shell user.'
-            }
-        }
-        $connectParams.AccessToken = & az account get-access-token @accountArgs --resource 'https://ps.compliance.protection.outlook.com' --query accessToken -o tsv
-        if ($LASTEXITCODE -ne 0 -or -not $connectParams.AccessToken) {
-            throw 'Cloud Shell could not obtain an IPPS token silently. Check the Azure CLI error above.'
-        }
+        # In Cloud Shell the module does not expose the UPN needed for a delegated AccessToken.
         Write-Host '==> Connecting to IPPS using the current Cloud Shell session...' -ForegroundColor Cyan
     }
     else {
