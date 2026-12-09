@@ -10,8 +10,8 @@
     - Information Protection Reader
     - View-Only DLP Compliance Management
 
-  Works natively in Azure Cloud Shell (PowerShell) using Device Code flow
-  (auto-detected when running inside Cloud Shell) as well as local PowerShell 7.
+  In Azure public Cloud Shell, requests an IPPS token using the current Azure CLI
+  session. Specify -Device to request device login explicitly.
 
   Requires Compliance Administrator or Global Administrator.
 
@@ -110,16 +110,33 @@ try {
     }
     $ippsParams = $ippsCmd.Parameters
     $isCloudShell = -not [string]::IsNullOrWhiteSpace($env:ACC_CLOUD)
-    $useDevice = ($Device.IsPresent -or $isCloudShell) -and $ippsParams.ContainsKey('Device')
 
     $connectParams = @{ ShowBanner = $false }
     if ($ippsParams.ContainsKey('LogLevel')) {
         $connectParams.LogLevel = 'Default'
     }
-    if ($useDevice) {
+    if ($Device) {
+        if (-not $ippsParams.ContainsKey('Device')) {
+            throw 'This version of Connect-IPPSSession does not support -Device.'
+        }
         $connectParams.Device = $true
         Write-Host "==> Connecting to Security & Compliance PowerShell (IPPS) via Device Login..." -ForegroundColor Cyan
         Write-Host "    Open https://microsoft.com/devicelogin and enter the code shown below." -ForegroundColor Yellow
+    }
+    elseif ($isCloudShell) {
+        $accountArgs = @()
+        if ($SubscriptionId) { $accountArgs = @('--subscription', $SubscriptionId) }
+        if (-not $UserPrincipalName) {
+            $UserPrincipalName = & az account show @accountArgs --query user.name -o tsv
+            if ($LASTEXITCODE -ne 0 -or -not $UserPrincipalName) {
+                throw 'Could not identify the signed-in Cloud Shell user.'
+            }
+        }
+        $connectParams.AccessToken = & az account get-access-token @accountArgs --resource 'https://ps.compliance.protection.outlook.com' --query accessToken -o tsv
+        if ($LASTEXITCODE -ne 0 -or -not $connectParams.AccessToken) {
+            throw 'Cloud Shell could not obtain an IPPS token silently. Check the Azure CLI error above.'
+        }
+        Write-Host '==> Connecting to IPPS using the current Cloud Shell session...' -ForegroundColor Cyan
     }
     else {
         Write-Host "==> Connecting to Security & Compliance PowerShell (IPPS)..." -ForegroundColor Cyan
